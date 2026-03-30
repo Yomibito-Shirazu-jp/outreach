@@ -29,8 +29,9 @@ export default function Home() {
   // Agent Enrichment State
   const [selectedCompany, setSelectedCompany] = useState<CompanyInfo | null>(null);
   const [agentLoading, setAgentLoading] = useState(false);
-  const [enrichmentData, setEnrichmentData] = useState<any>(null);
-
+  const [enrichmentData, setEnrichmentData] = useState<Record<string, string> | null>(null);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailSuccess, setEmailSuccess] = useState('');
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query) return;
@@ -59,6 +60,7 @@ export default function Home() {
     setSelectedCompany(company);
     setAgentLoading(true);
     setEnrichmentData(null);
+    setEmailSuccess('');
 
     try {
       const res = await fetch('/api/agent', {
@@ -73,6 +75,35 @@ export default function Home() {
       alert('Error running agent.');
     } finally {
       setAgentLoading(false);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    if (!enrichmentData?.email) return;
+    setIsSendingEmail(true);
+    setEmailSuccess('');
+    
+    try {
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: enrichmentData.email,
+          subject: '貴社事業に関するお問い合わせ',
+          text: 'ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n詳細につきましては、改めてご連絡いたします。\nよろしくお願いいたします。'
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setEmailSuccess('メールを送信しました！');
+      } else {
+        alert('メール送信に失敗しました: ' + (data.error || '不明なエラー'));
+      }
+    } catch (e) {
+      console.error(e);
+      alert('メール送信エラーが発生しました。');
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -243,20 +274,36 @@ export default function Home() {
 
                         {/* Action Area */}
                         <div className="p-5 bg-zinc-50 space-y-3 flex flex-col justify-end">
-                            <Button 
-                              className="w-full shadow-sm font-bold h-12 text-md transition-all active:scale-95" 
-                              disabled={!enrichmentData.email}
-                              onClick={() => {
-                                if(enrichmentData.email) {
-                                  const subject = encodeURIComponent('貴社事業に関するお問い合わせ');
-                                  const body = encodeURIComponent(`ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n`);
-                                  window.location.href = `mailto:${enrichmentData.email}?subject=${subject}&body=${body}`;
-                                }
-                              }}
-                            >
-                              <Mail className="mr-2 h-5 w-5" />
-                              {enrichmentData.email ? 'メールソフトを起動 (Mailto)' : 'メール送信不可 (アドレスなし)'}
-                            </Button>
+                            {emailSuccess && (
+                              <div className="bg-green-100 text-green-800 text-sm p-3 rounded-md mb-2 font-medium border border-green-200 text-center animate-in fade-in">
+                                {emailSuccess}
+                              </div>
+                            )}
+                            <div className="grid grid-cols-2 gap-2">
+                              <Button 
+                                variant="outline"
+                                className="w-full shadow-sm font-bold h-12 text-md transition-all active:scale-95 bg-white border-zinc-300" 
+                                disabled={!enrichmentData.email}
+                                onClick={() => {
+                                  if(enrichmentData.email) {
+                                    const subject = encodeURIComponent('貴社事業に関するお問い合わせ');
+                                    const body = encodeURIComponent(`ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n`);
+                                    window.location.href = `mailto:${enrichmentData.email}?subject=${subject}&body=${body}`;
+                                  }
+                                }}
+                              >
+                                <Mail className="mr-2 h-4 w-4" />
+                                メールアプリ
+                              </Button>
+                              <Button 
+                                className="w-full shadow-sm font-bold h-12 text-md transition-all active:scale-95 bg-blue-600 hover:bg-blue-700 text-white" 
+                                disabled={!enrichmentData.email || isSendingEmail}
+                                onClick={handleSendEmail}
+                              >
+                                {isSendingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                                直接送信する
+                              </Button>
+                            </div>
                             <p className="text-xs text-center text-zinc-400 leading-tight">
                               アドレスがない場合は、上の「問い合わせフォーム」を手動で開いて送信してください。
                             </p>
