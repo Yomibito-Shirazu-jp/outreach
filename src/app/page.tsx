@@ -32,6 +32,10 @@ export default function Home() {
   const [enrichmentData, setEnrichmentData] = useState<Record<string, string> | null>(null);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState('');
+  
+  // Email Template State
+  const [emailSubject, setEmailSubject] = useState('貴社事業に関するお問い合わせ');
+  const [emailBody, setEmailBody] = useState('ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n詳細につきましては、改めてご連絡いたします。\nよろしくお願いいたします。');
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query) return;
@@ -61,6 +65,7 @@ export default function Home() {
     setAgentLoading(true);
     setEnrichmentData(null);
     setEmailSuccess('');
+    setEmailBody(`${company.name}\nご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n詳細につきましては、改めてご連絡いたします。\nよろしくお願いいたします。`);
 
     try {
       const res = await fetch('/api/agent', {
@@ -89,8 +94,8 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: enrichmentData.email,
-          subject: '貴社事業に関するお問い合わせ',
-          text: 'ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n詳細につきましては、改めてご連絡いたします。\nよろしくお願いいたします。'
+          subject: emailSubject,
+          text: emailBody
         }),
       });
       const data = await res.json();
@@ -273,6 +278,26 @@ export default function Home() {
                         </div>
 
                         {/* Action Area */}
+                        {enrichmentData.email && (
+                          <div className="px-5 pt-3 pb-0 space-y-3 animation-fade-in border-t border-zinc-100">
+                             <div className="space-y-1">
+                               <label className="text-xs font-bold text-zinc-500">件名 (Subject)</label>
+                               <Input 
+                                 value={emailSubject}
+                                 onChange={(e) => setEmailSubject(e.target.value)}
+                                 className="h-8 text-sm"
+                               />
+                             </div>
+                             <div className="space-y-1">
+                               <label className="text-xs font-bold text-zinc-500">本文 (Body)</label>
+                               <textarea 
+                                 value={emailBody}
+                                 onChange={(e) => setEmailBody(e.target.value)}
+                                 className="w-full min-h-[120px] p-3 text-sm border border-zinc-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                               />
+                             </div>
+                          </div>
+                        )}
                         <div className="p-5 bg-zinc-50 space-y-3 flex flex-col justify-end">
                             {emailSuccess && (
                               <div className="bg-green-100 text-green-800 text-sm p-3 rounded-md mb-2 font-medium border border-green-200 text-center animate-in fade-in">
@@ -286,8 +311,8 @@ export default function Home() {
                                 disabled={!enrichmentData.email}
                                 onClick={() => {
                                   if(enrichmentData.email) {
-                                    const subject = encodeURIComponent('貴社事業に関するお問い合わせ');
-                                    const body = encodeURIComponent(`ご担当者様\n\nお世話になっております。\n貴社のWEBサイトを拝見し、ご連絡いたしました。\n\n`);
+                                    const subject = encodeURIComponent(emailSubject);
+                                    const body = encodeURIComponent(emailBody);
                                     window.location.href = `mailto:${enrichmentData.email}?subject=${subject}&body=${body}`;
                                   }
                                 }}
