@@ -96,7 +96,7 @@ export async function POST(req: Request) {
             }
         });
         
-        contactInfo = JSON.parse(response.text() || '{}');
+        contactInfo = JSON.parse(response.text || '{}');
       } catch (e) {
         console.error('Error during LLM extraction:', e);
       }
@@ -112,8 +112,9 @@ export async function POST(req: Request) {
       message: 'Enrichment complete.',
     });
 
-  } catch (error: any) {
+  } catch (error: Error | unknown) {
     console.error(error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    const message = error instanceof Error ? error.message : 'Internal Server Error';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
